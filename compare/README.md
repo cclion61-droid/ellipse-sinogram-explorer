@@ -1,8 +1,10 @@
-# 四圖重建比較
+# 凸片重建實驗室
+
+這是可獨立部署的靜態專案。本資料夾可直接作為網站根目錄，包含所需 HTML、CSS、JavaScript 與資料；執行時不依賴父目錄或其他研究網站頁面。
 
 L05、angled L04八方向及十二方向已有追加精修，可在右欄切換原版與精修版；使用額外運算。前後誤差、近全域目標證書與MATLAB獨立核對見[修正報告](REFINEMENT.md)。原全圖庫CSV與摘要保持對應原版112例。
 
-[開啟互動頁](index.html) · [原始構想與可行性評估](https://github.com/cclion61-droid/ellipse-sinogram-explorer/issues/1) · [全部誤差 CSV](data/metrics.csv) · [圖庫摘要](data/summary.json)
+[開啟互動頁](index.html) · [精修驗證](REFINEMENT.md) · [原始構想與可行性評估](https://github.com/cclion61-droid/ellipse-sinogram-explorer/issues/1) · [全部誤差 CSV](data/metrics.csv) · [圖庫摘要](data/summary.json)
 
 中央固定比較原始圖形、SLSQP 凸片聯集、TV 門檻化與 DART reference。右欄選擇圖形種類、具體形狀、角度數、探測間距 Δs、角度配置與噪音。畫面直接讀取保存的實驗結果，不在瀏覽器重新求解。
 
@@ -42,7 +44,7 @@ Hausdorff 比較完整聯集邊界。邊界以間距 0.0005 取樣，保存下�
 
 頁面的「已完成」指預定運算結束，不表示收斂或全域最優；112 個 TV 輸出均保留固定迭代上限的結果。
 
-本頁資料來自研究工作區，而非早期網站的包絡法比較頁：
+本專案使用已封存的研究工作區資料，來源如下：
 
 - 原始資料與 SLSQP 結果：`output/convex_vertical_gallery_20261104/`。重用全部 112 例 SLSQP，以及原本已完成的 16 × 2 例 TV／DART。
 - 補算資料：`output/static_comparison_20261104/`。其餘 96 × 2 例 TV／DART 沿用凍結的比較協定，所有新擬合輸出先保存、凍結，再開啟真值評分。
@@ -57,11 +59,13 @@ TV 使用 128 × 128 網格，λ 候選為 `1e-5, 1e-4, 1e-3, 1e-2`，門檻候�
 
 完整參數空間的計算仍需要離線批次工作；把 Python 程式放進 GitHub repository，並不等於 GitHub Pages 能在伺服器執行它。若未來需要任意連續參數或上傳新量測，需另外設計受控計算服務，或獨立驗證瀏覽器移植。本版先完成已有案例的靜態互動比較。
 
-本機請在網站根目錄啟動 HTTP 伺服器，再開啟 `/compare/`，例如：
+本機請在此資料夾啟動 HTTP 伺服器，例如：
 
 ```bash
 python -m http.server 4173
 ```
+
+然後開啟 `http://localhost:4173/`。部署時同樣以此資料夾作為靜態網站根目錄；也可掛在既有站點的子路徑，內部連結均使用本專案的相對路徑。
 
 直接以 `file://` 開啟 HTML 可能受到瀏覽器 `fetch` 限制。
 

@@ -351,6 +351,11 @@
   $('result-version').addEventListener('change', () => selectRecord(selected, 'push', $('result-version').value));
   $('previous-case').addEventListener('click', () => selectRecord(records[records.indexOf(selected) - 1]));
   $('next-case').addEventListener('click', () => selectRecord(records[records.indexOf(selected) + 1]));
+  function openMethodNotes() {
+    if (location.hash === '#method-notes') $('method-notes').open = true;
+  }
+  window.addEventListener('hashchange', openMethodNotes);
+  openMethodNotes();
   window.addEventListener('popstate', () => {
     const id = new URL(location.href).searchParams.get('case');
     const record = records.find(r => r.case === id);

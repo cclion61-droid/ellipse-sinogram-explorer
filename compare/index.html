@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="選擇圖形、角度數與探測間距，以同一份 Radon 量測比較凸片、TV 及 DART 重建與形狀誤差。">
+  <meta name="description" content="凸片重建實驗室：選擇圖形、角度數與探測間距，以同一份 Radon 量測比較凸片、TV 及 DART 重建與形狀誤差。">
   <meta name="theme-color" content="#f4f1ea">
-  <title>四圖重建比較｜Radon Geometry Lab</title>
+  <title>凸片重建實驗室｜四圖比較</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
   <script src="app.js" defer></script>
@@ -13,13 +13,12 @@
 <body>
   <a class="skip-link" href="#comparison">跳至比較圖</a>
   <header class="site-header">
-    <a class="site-brand" href="../index.html">RADON GEOMETRY LAB</a>
-    <nav class="research-nav" aria-label="研究導覽">
-      <a href="../index.html">研究首頁</a>
-      <a href="../single/index.html">單凸體重建</a>
-      <a href="../tutorial/index.html">雙凸體重建</a>
-      <a href="../results/index.html">早期方法比較</a>
-      <a href="index.html" aria-current="page">四圖重建比較</a>
+    <a class="site-brand" href="index.html">凸片重建實驗室</a>
+    <nav class="research-nav" aria-label="本專案導覽">
+      <a href="#comparison" aria-current="page">四圖比較</a>
+      <a href="#method-notes">方法與誤差</a>
+      <a href="REFINEMENT.md">精修驗證</a>
+      <a href="data/summary.json">資料</a>
     </nav>
   </header>
   <main>
@@ -70,7 +69,7 @@
         </div>
         <p class="figure-note">四圖使用相同座標與比例。誤差是重建完成後對真值的數值評分；Hausdorff 為浮點取樣包圍，非嚴格區間算術證書，也不是僅由量測得到的重建保證。</p>
 
-        <details class="details-panel">
+        <details id="method-notes" class="details-panel">
           <summary>如何讀誤差與比較結果</summary>
           <div class="detail-content">
             <p><strong>相對對稱差面積</strong>：100 × |重建形狀 △ 真值| / |真值|。同時衡量漏掉與多出的區域；可以超過 100%，不是兩個總面積之差。</p>
@@ -113,6 +112,6 @@
       </aside>
     </div>
   </main>
-  <footer class="page-footer"><span>RADON GEOMETRY LAB</span><p>同一份輸入 · 完整保留結果 · 真值僅用於評估</p></footer>
+  <footer class="page-footer"><span>凸片重建實驗室</span><p>同一份輸入 · 完整保留結果 · 真值僅用於評估</p></footer>
 </body>
 </html>
