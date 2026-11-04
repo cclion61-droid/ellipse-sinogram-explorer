@@ -16,6 +16,7 @@
   ];
   const cache = new Map();
   let records = [], manifest = null, selected = null, currentData = null, requestEpoch = 0;
+  let refinements = new Map(), selectedVersion = 'original';
 
   function rational(value) {
     if (value === null || value === undefined || value === '') return NaN;
@@ -175,6 +176,7 @@
     root.replaceChildren();
     addDefinition(list, '案例', record.case);
     addDefinition(list, '圖庫版本', manifest.version || '未提供');
+    addDefinition(list, '結果版本', selectedVersion === 'refined' ? '追加精修（額外運算）' : '原版');
     addDefinition(list, '輸入 SHA-256', measurement.input_sha256 || record.input_sha256 || '未提供');
     const normals = measurement.normals || [];
     const degrees = normals.map(([x, y]) => (Math.atan2(rational(y), rational(x)) * 180 / Math.PI + 180) % 180);
@@ -188,6 +190,17 @@
       addDefinition(list, title, '量測 MSE ' + format(method.MSE) + '；保存的運算時間 ' + format(method.seconds, 5) + ' 秒');
     }
     root.append(list);
+    if (selectedVersion === 'refined') {
+      root.append(make('p', '本例凸片結果經追加搜尋與精修；使用相同原始量測，運算成本高於原版。TV 與 DART 為保存的原比較結果。'));
+      if (data.refinement) {
+        const r = data.refinement, extra = make('dl');
+        if (r.additional_work !== undefined) addDefinition(extra, '追加幾何工作', format(r.additional_work, 8));
+        if (r.seconds !== undefined) addDefinition(extra, '追加耗時', format(r.seconds, 6) + ' 秒');
+        if (r.global_objective_lower !== undefined) addDefinition(extra, '全域目標下界', format(r.global_objective_lower, 8));
+        if (r.global_gap_upper !== undefined) addDefinition(extra, '目標間隙上界', format(r.global_gap_upper, 8));
+        root.append(extra);
+      }
+    }
     const source = make('p', '各方法的實際設定、幾何輪廓及來源檔案保存在可下載的本例 JSON。耗時來自各次實驗紀錄，不代表相同硬體或等運算成本。');
     root.append(source);
     if (data.provenance) {
@@ -229,9 +242,24 @@
     $('next-case').disabled = index >= records.length - 1;
   }
 
-  async function selectRecord(record, historyMode = 'push') {
+  function configureVersion(record, requested) {
+    const available = refinements.has(record.case), control = $('result-version');
+    selectedVersion = available && requested !== 'original' ? 'refined' : 'original';
+    control.replaceChildren(new Option('原版', 'original'));
+    if (available) control.append(new Option('追加精修', 'refined'));
+    control.value = selectedVersion;
+    control.disabled = !available;
+    $('version-note').textContent = available
+      ? selectedVersion === 'refined' ? '此例已追加精修；使用額外運算，與原版不是等成本比較。' : '顯示原版；可切換至使用額外運算的追加精修。'
+      : '此案例目前僅有原版結果。';
+  }
+
+  async function selectRecord(record, historyMode = 'push', version) {
     if (!record) return;
     selected = record;
+    configureVersion(record, version);
+    const versionForRequest = selectedVersion;
+    const cacheKey = record.case + ':' + versionForRequest;
     currentData = null;
     const epoch = ++requestEpoch;
     rebuildFilters(record);
@@ -249,12 +277,13 @@
     if (historyMode) {
       const url = new URL(location.href);
       url.searchParams.set('case', record.case);
-      history[historyMode === 'replace' ? 'replaceState' : 'pushState']({ case: record.case }, '', url);
+      url.searchParams.set('version', versionForRequest);
+      history[historyMode === 'replace' ? 'replaceState' : 'pushState']({ case: record.case, version: versionForRequest }, '', url);
     }
     announce('正在讀取 ' + record.case + '…');
     try {
-      const path = 'data/' + record.url;
-      if (!cache.has(record.case)) {
+      const path = versionForRequest === 'refined' ? 'data/refinements/' + refinements.get(record.case).url : 'data/' + record.url;
+      if (!cache.has(cacheKey)) {
         const response = await fetch(path);
         if (!response.ok) throw Error('HTTP ' + response.status);
         const data = await response.json();
@@ -263,24 +292,24 @@
         for (const method of Object.values(data.methods || {})) {
           if (method.input_sha256 && method.input_sha256 !== record.input_sha256) throw Error('方法使用了不同的量測來源');
         }
-        cache.set(record.case, data);
+        cache.set(cacheKey, data);
       }
       if (epoch !== requestEpoch) return;
-      currentData = cache.get(record.case);
+      currentData = cache.get(cacheKey);
       renderPlots();
       renderProvenance(record, currentData);
       $('plot-grid').setAttribute('aria-busy', 'false');
       $('download-case').href = path;
-      $('download-case').download = record.case + '.json';
+      $('download-case').download = record.case + '__' + versionForRequest + '.json';
       $('download-case').setAttribute('aria-disabled', 'false');
       const completed = METHODS.filter(name => currentData.methods?.[name]?.status === 'complete').length;
-      announce('已載入 ' + record.case + ' · ' + completed + '/3 種重建完成 · 同一份原始量測');
+      announce('已載入 ' + record.case + ' · ' + (versionForRequest === 'refined' ? '追加精修' : '原版') + ' · ' + completed + '/3 種重建完成 · 同一份原始量測');
     } catch (error) {
       if (epoch !== requestEpoch) return;
       $('plot-grid').setAttribute('aria-busy', 'false');
       for (const name of ['truth', ...METHODS]) plot(name, null, null, '資料讀取失敗');
       for (const name of METHODS) $('metrics-' + name).replaceChildren(make('p', '未載入結果。'));
-      announce('無法讀取 ' + record.case + '（' + error.message + '）。', true, () => selectRecord(record, false));
+      announce('無法讀取 ' + record.case + '（' + error.message + '）。', true, () => selectRecord(record, false, versionForRequest));
     }
   }
 
@@ -292,6 +321,16 @@
       manifest = await response.json();
       if (!Array.isArray(manifest.records) || !manifest.records.length) throw Error('圖庫沒有案例');
       records = manifest.records;
+      refinements = new Map();
+      const refinementResponse = await fetch('data/refinements/manifest.json');
+      if (refinementResponse.ok) {
+        const refinementManifest = await refinementResponse.json();
+        if (!Array.isArray(refinementManifest.records)) throw Error('追加結果清單格式錯誤');
+        for (const row of refinementManifest.records) {
+          if (!records.some(r => r.case === row.case) || refinements.has(row.case) || !/^cases\/[A-Za-z0-9_-]+\.json$/.test(row.url)) throw Error('追加結果索引與原圖庫不一致');
+          refinements.set(row.case, row);
+        }
+      } else if (refinementResponse.status !== 404) throw Error('追加結果清單 HTTP ' + refinementResponse.status);
       if (new Set(records.map(r => r.case)).size !== records.length) throw Error('圖庫含重複案例 ID');
       const combinations = records.map(r => JSON.stringify(FILTERS.map(filter => key(r, filter))));
       if (new Set(combinations).size !== combinations.length) throw Error('圖庫的參數組合無法唯一對應案例');
@@ -299,7 +338,7 @@
       $('family-total').textContent = new Set(records.map(r => r.family)).size + ' 類圖形 · ' + new Set(records.map(r => r.shape_id)).size + ' 個原形';
       const requested = new URL(location.href).searchParams.get('case');
       const record = records.find(r => r.case === requested) || records.find(r => r.case === DEFAULT_CASE) || records[0];
-      await selectRecord(record, 'replace');
+      await selectRecord(record, 'replace', new URL(location.href).searchParams.get('version'));
       if (requested && requested !== record.case) announce('找不到案例「' + requested + '」，已顯示預設案例 ' + record.case + '。', true);
     } catch (error) {
       announce('無法讀取圖庫（' + error.message + '）。請從網站或本機 HTTP 伺服器開啟本頁。', true, initialize);
@@ -309,12 +348,13 @@
   $('case-filters').addEventListener('submit', event => event.preventDefault());
   for (const filter of FILTERS) $(filter.id).addEventListener('change', () => selectRecord(rebuildFilters()));
   $('truth-overlay').addEventListener('change', renderPlots);
+  $('result-version').addEventListener('change', () => selectRecord(selected, 'push', $('result-version').value));
   $('previous-case').addEventListener('click', () => selectRecord(records[records.indexOf(selected) - 1]));
   $('next-case').addEventListener('click', () => selectRecord(records[records.indexOf(selected) + 1]));
   window.addEventListener('popstate', () => {
     const id = new URL(location.href).searchParams.get('case');
     const record = records.find(r => r.case === id);
-    if (record) selectRecord(record, false);
+    if (record) selectRecord(record, false, new URL(location.href).searchParams.get('version'));
   });
   initialize();
 })();
