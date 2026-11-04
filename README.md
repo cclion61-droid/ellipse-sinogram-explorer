@@ -1,5 +1,10 @@
 # Radon Geometry Lab
 
+## 四圖互動比較（2026-11-04）
+
+開啟 **[compare/index.html](compare/index.html)**：右側選形狀、角度數、探測間距與掃描設定，中央同步顯示原形、SLSQP 凸片、TV、DART 及同 G 的事後誤差。收錄 64 種形狀、112 個既有掃描案例，補齊 192 次 TV／DART 重建；切換只讀靜態資料。完整規格、指標與覆蓋範圍見 [compare/README.md](compare/README.md)；使用者構想與可行性見 [Issue #1](https://github.com/cclion61-droid/ellipse-sinogram-explorer/issues/1)。
+
+
 目前主線依序是[單凸體基礎](single/index.html)、[雙凸體延伸](tutorial/index.html)、[SIRT／TV 數值對照](sirt/index.html)、[方法比較](results/index.html)與[分離線搜尋驗證](separator/index.html)。L 型切法研究保留為獨立工具。
 
 ## 單凸體重建

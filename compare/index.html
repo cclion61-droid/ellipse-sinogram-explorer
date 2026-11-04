@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="選擇圖形、角度數與探測間距，以同一份 Radon 量測比較凸片、TV 及 DART 重建與形狀誤差。">
+  <meta name="theme-color" content="#f4f1ea">
+  <title>四圖重建比較｜Radon Geometry Lab</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#comparison">跳至比較圖</a>
+  <header class="site-header">
+    <a class="site-brand" href="../index.html">RADON GEOMETRY LAB</a>
+    <nav class="research-nav" aria-label="研究導覽">
+      <a href="../index.html">研究首頁</a>
+      <a href="../single/index.html">單凸體重建</a>
+      <a href="../tutorial/index.html">雙凸體重建</a>
+      <a href="../results/index.html">早期方法比較</a>
+      <a href="index.html" aria-current="page">四圖重建比較</a>
+    </nav>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">SAME MEASUREMENTS · SIDE BY SIDE</p>
+        <h1 id="page-title">同一份量測，逐圖比較。</h1>
+        <p class="lede">從原始圖形出發，看凸片、TV 與 DART 的重建結果。切換條件，直接比較輪廓與誤差。</p>
+      </div>
+      <div class="library-summary" aria-label="圖庫規模">
+        <strong id="case-total">—</strong><span>已計算案例</span>
+        <small id="family-total">正在讀取圖庫</small>
+      </div>
+    </section>
+
+    <div id="load-status" class="load-status" role="status" aria-live="polite">正在讀取實驗紀錄…</div>
+    <noscript><p class="load-status is-error">請啟用 JavaScript 以選擇案例。原始資料與說明亦可由 <a href="README.md">研究說明</a>取得。</p></noscript>
+
+    <div class="workspace">
+      <section id="comparison" class="comparison" aria-labelledby="case-title" tabindex="-1">
+        <div class="case-heading">
+          <div><p id="case-family" class="eyebrow">EXPERIMENT</p><h2 id="case-title">載入案例中</h2><p id="case-label" class="case-label"></p></div>
+          <label class="overlay-toggle"><input type="checkbox" id="truth-overlay"> 疊加真值輪廓<span class="truth-key" aria-hidden="true"></span></label>
+        </div>
+        <div id="measurement-summary" class="measurement-summary" aria-label="本案例量測條件"></div>
+
+        <div id="plot-grid" class="plot-grid" aria-busy="true">
+          <article class="plot-card original" data-method="truth">
+            <header><div><span class="panel-index">01</span><h3>原始圖形<small>Original shape</small></h3></div><span class="method-badge">評估參考</span></header>
+            <svg id="plot-truth" viewBox="0 0 400 350" role="img" aria-label="原始圖形，作為事後誤差評估的參考"></svg>
+            <div class="reference-note"><strong>真值只供事後評估</strong><p>三種方法使用同一份原始量測 G。</p></div>
+          </article>
+          <article class="plot-card slsqp" data-method="slsqp">
+            <header><div><span class="panel-index">02</span><h3>凸片重建<small>SLSQP convex pieces</small></h3></div><span class="method-badge" id="status-slsqp">—</span></header>
+            <svg id="plot-slsqp" viewBox="0 0 400 350" role="img" aria-label="SLSQP 凸片聯集重建"></svg>
+            <div class="metric-block" id="metrics-slsqp"><p>等待實驗資料</p></div>
+          </article>
+          <article class="plot-card tv" data-method="tv">
+            <header><div><span class="panel-index">03</span><h3>TV 門檻化<small>TV thresholded</small></h3></div><span class="method-badge" id="status-tv">—</span></header>
+            <svg id="plot-tv" viewBox="0 0 400 350" role="img" aria-label="TV 門檻化重建"></svg>
+            <div class="metric-block" id="metrics-tv"><p>等待實驗資料</p></div>
+          </article>
+          <article class="plot-card dart" data-method="dart">
+            <header><div><span class="panel-index">04</span><h3>DART 參考實作<small>DART reference</small></h3></div><span class="method-badge" id="status-dart">—</span></header>
+            <svg id="plot-dart" viewBox="0 0 400 350" role="img" aria-label="DART 參考實作重建"></svg>
+            <div class="metric-block" id="metrics-dart"><p>等待實驗資料</p></div>
+          </article>
+        </div>
+        <p class="figure-note">四圖使用相同座標與比例。誤差是重建完成後對真值的數值評分；Hausdorff 為浮點取樣包圍，非嚴格區間算術證書，也不是僅由量測得到的重建保證。</p>
+
+        <details class="details-panel">
+          <summary>如何讀誤差與比較結果</summary>
+          <div class="detail-content">
+            <p><strong>相對對稱差面積</strong>：100 × |重建形狀 △ 真值| / |真值|。同時衡量漏掉與多出的區域；可以超過 100%，不是兩個總面積之差。</p>
+            <p><strong>Hausdorff 距離</strong>：比較完整聯集邊界，以原圖座標為單位。邊界取樣得到下估，再加上取樣間隔的餘量得到上估。這是 GEOS 雙精度浮點取樣包圍，不是嚴格區間算術證書，也不應把上估當成精確距離。</p>
+            <p>三種方法共享原始量測，但模型、初始化與數值運算不同。角度或間距改變時，固定工作上限也會改變可做的搜尋量；此頁不主張等成本排名或單一因素的因果結論。</p>
+            <p>「已完成」指預定運算結束，不代表已收斂或取得全域最優。本批 TV 結果均保留固定迭代上限的輸出。</p>
+            <p>真值輪廓的虛線僅用來檢視，切換它不會重新計算或改變重建。失敗與高誤差案例完整保留。</p>
+          </div>
+        </details>
+        <details class="details-panel">
+          <summary>本案例來源與方法設定</summary>
+          <div id="provenance" class="detail-content"><p>等待實驗資料。</p></div>
+        </details>
+      </section>
+
+      <aside class="controls" aria-labelledby="controls-title">
+        <div class="control-heading"><p class="eyebrow">EXPLORE THE RECORDS</p><h2 id="controls-title">選擇量測條件</h2><p>只列出已計算的參數組合。</p></div>
+        <form id="case-filters" autocomplete="off">
+          <label for="family">圖形種類<select id="family" name="family" disabled><option>載入中</option></select></label>
+          <label for="shape">具體圖形<select id="shape" name="shape" disabled><option>載入中</option></select></label>
+          <div class="filter-pair">
+            <label for="views">角度數<select id="views" name="views" disabled><option>—</option></select></label>
+            <label for="spacing">探測間距 Δs<select id="spacing" name="spacing" disabled><option>—</option></select></label>
+          </div>
+          <label for="angle-config">角度配置<select id="angle-config" name="angle-config" disabled><option>—</option></select></label>
+          <label for="noise">噪音上限 η<select id="noise" name="noise" disabled><option>—</option></select></label>
+        </form>
+        <p id="coverage-note" class="coverage-note">正在確認可用的量測組合。</p>
+        <div class="case-pagination" aria-label="依圖庫順序切換案例">
+          <button type="button" id="previous-case" disabled aria-label="上一個案例">← 上一例</button>
+          <button type="button" id="next-case" disabled aria-label="下一個案例">下一例 →</button>
+        </div>
+        <p id="case-position" class="case-position">— / —</p>
+        <a id="download-case" class="download-button" aria-disabled="true">下載本例 JSON <span aria-hidden="true">↓</span></a>
+        <div class="control-note"><strong>已完成的實驗，立即切換。</strong><p>頁面讀取保存的輪廓與誤差，不需等待重新最佳化。</p><div class="data-links"><a href="data/metrics.csv" download>全部誤差 CSV ↓</a><a href="data/summary.json" download>圖庫摘要 JSON ↓</a><a href="README.md">資料與方法說明 ↗</a></div></div>
+      </aside>
+    </div>
+  </main>
+  <footer class="page-footer"><span>RADON GEOMETRY LAB</span><p>同一份輸入 · 完整保留結果 · 真值僅用於評估</p></footer>
+</body>
+</html>
